@@ -4978,6 +4978,14 @@ async function envoyerNotificationsStockEnAttente() {
         const session = await obtenirSessionPrincipaleValide(sb);
         const uid = String(utilisateurConnecte.id);
         if (String(session.user?.id) !== uid) return;
+        // Reprendre aussi les alertes créées directement par le serveur (dépassement VSAV).
+        const {data: alertesServeur, error: erreurAlertesServeur} = await sb.rpc("pharmacie_alertes_stock_en_attente");
+        if (String(utilisateurConnecte?.id) !== uid) return;
+        if (erreurAlertesServeur) console.warn("Récupération des alertes serveur différée.", erreurAlertesServeur);
+        else for (const alerte of alertesServeur || []) {
+            mettreNotificationStockEnAttente({id:alerte.id, operationId:alerte.id,
+                utilisateurId:uid, creeLe:alerte.created_at});
+        }
         for (const notification of chargerNotificationsStockEnAttente()) {
             // Les anciennes notifications locales n'ont aucune preuve serveur :
             // on ne les réémet pas après une mise à jour ou un réapprovisionnement.
