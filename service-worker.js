@@ -3,7 +3,7 @@
 importScripts("./notifications-history.js?v=pharmacie-vsav-prod-20261030-v1");
 
 // Nouvelle version : force le renouvellement du cache applicatif sans effacer les données locales.
-const CACHE_NAME = "cis-pause-qr-20261129-v1";
+const CACHE_NAME = "cis-pastille-ios-20261129-v1";
 const FICHIERS_APPLICATION = [
  "./preavis-peremption.js?v=1",
  "./inventaires-en-attente.js?v=2",
@@ -11,7 +11,7 @@ const FICHIERS_APPLICATION = [
  "./materiel-unites.js?v=pause-qr-20261129","./materiel-unites.css?v=2",
  "./caserne-annonces.js?v=1",
  "./recherche-clavier.js?v=1",
- "./compteurs-rubriques.js?v=stock-admin-v2",
+ "./compteurs-rubriques.js?v=pastille-ios-20261129-v1",
  "./suivi-materiel.js?v=vsav-readonly-v2-20261121",
  "./vsav-retour-emplacements.js?v=pause-qr-20261129",
  "./qr-tracabilite.js?v=pause-qr-20261129","./qr-tracabilite.css?v=formulaires-listes-vsav",

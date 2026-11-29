@@ -3,6 +3,22 @@
 const types = ["hopital","rearmement","surveillance","complementaire","stock","formation","caserne"];
 let owner="", etats={}, demandes=[], affichages=[], enCours=false, generation=0, dernier=0, timer=null, rendu=null;
 const lectures=new Set();
+let badgeApplique=null, badgeEnCours=false, badgeSouhaite=0;
+async function actualiserPastille(nombre) {
+ badgeSouhaite=nombre;
+ if(badgeEnCours||badgeApplique===nombre||typeof navigator.setAppBadge!=="function")return;
+ badgeEnCours=true;
+ try {
+  while(badgeApplique!==badgeSouhaite){
+   const valeur=badgeSouhaite;
+   if(valeur===0&&typeof navigator.clearAppBadge==="function")await navigator.clearAppBadge();
+   else await navigator.setAppBadge(valeur);
+   badgeApplique=valeur;
+  }
+ }catch(e){console.warn("Pastille application indisponible",e);}
+ finally{badgeEnCours=false;}
+}
+
 const uid=()=>typeof utilisateurConnecte!=="undefined"?String(utilisateurConnecte?.id||""):"";
 const cle=compte=>"cis-compteurs-rubriques-v3:"+compte;
 const vide=()=>Object.fromEntries(types.map(type=>[type,[]]));
@@ -79,6 +95,7 @@ function dessiner() {
  if(stockActuel!==null&&owner&&etats.stock.join("|")!==stockActuel.join("|")){
   etats.stock=stockActuel;sauvegarder();
  }
+ void actualiserPastille(owner?taches("tout").length:0);
  document.querySelectorAll("button[onclick],[role=button][onclick],a[onclick],[data-onglet],[data-compteur-rubrique],[data-compteur-publication],[data-compteur-demande]").forEach(element=>{
   // A pseudo-element keeps the existing title/description children intact.
   Array.from(element.children).filter(n=>n.classList.contains("cis-compteur-bulle")).forEach(n=>n.remove());
@@ -249,6 +266,9 @@ const obs=new MutationObserver(changements=>{
 obs.observe(document.body,{childList:true,subtree:true});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void actualiser(true);});
 g.addEventListener("online",()=>void actualiser(true));
+navigator.serviceWorker?.addEventListener("message",event=>{
+ if(event.data?.type==="CIS_NOTIFICATIONS_UPDATED"&&owner&&String(event.data.userId||"")===owner)void actualiser(true);
+});
 setInterval(()=>{synchroniserCompte();if(!document.hidden)void actualiser();},25000);
 g.CISCompteurs={actualiser,formationsAffichees,rafraichir:()=>{planifierRendu();programmer();}};
 synchroniserCompte();programmer();
