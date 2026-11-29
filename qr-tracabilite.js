@@ -290,6 +290,7 @@ async function collecterUnitesQR(id, quantite, rearmement=false) {
 
 // Returns false for an ordinary restock, and true when the QR flow handled it.
 async function traiterReapprovisionnement(ajouts) {
+ if (!localStorage.getItem("cis-qr-reappro-attente:" + uid())) return false; // Pause QR : conserver uniquement la reprise d’une opération déjà engagée.
  const compte = uid();
  if (!compte) throw Error('Reconnecte-toi pour enregistrer le réapprovisionnement.');
  const cle = 'cis-qr-reappro-attente:' + compte;
@@ -332,5 +333,5 @@ async function traiterReapprovisionnement(ajouts) {
  return true;
 }
 
-g.CISQR={scannerUtilise:callback=>scanner(callback,true),collecterRearmement:async(id,quantite)=>{await config(true);return estSuivi(id)?collecterUnitesQR(id,quantite,true):[];},ouvrir,ouvrirAvance,injectAdmin,injectFormulaire,traiterReapprovisionnement};
+g.CISQR={scannerUtilise:callback=>scanner(callback,true),collecterRearmement:async(id,quantite)=>[],ouvrir,ouvrirAvance,injectAdmin,injectFormulaire,traiterReapprovisionnement};
 })(window);

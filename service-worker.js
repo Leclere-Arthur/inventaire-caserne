@@ -3,18 +3,18 @@
 importScripts("./notifications-history.js?v=pharmacie-vsav-prod-20261030-v1");
 
 // Nouvelle version : force le renouvellement du cache applicatif sans effacer les données locales.
-const CACHE_NAME = "cis-stock-alertes-20261129";
+const CACHE_NAME = "cis-pause-qr-20261129-v1";
 const FICHIERS_APPLICATION = [
  "./preavis-peremption.js?v=1",
  "./inventaires-en-attente.js?v=2",
  "./suivi-vsav-presentation.js?v=preavis","./suivi-vsav-presentation.css?v=1",
- "./materiel-unites.js?v=2","./materiel-unites.css?v=2",
+ "./materiel-unites.js?v=pause-qr-20261129","./materiel-unites.css?v=2",
  "./caserne-annonces.js?v=1",
  "./recherche-clavier.js?v=1",
  "./compteurs-rubriques.js?v=stock-admin-v2",
  "./suivi-materiel.js?v=vsav-readonly-v2-20261121",
- "./vsav-retour-emplacements.js?v=suivi-hopital",
- "./qr-tracabilite.js?v=inventaire-qr-niveaux","./qr-tracabilite.css?v=formulaires-listes-vsav",
+ "./vsav-retour-emplacements.js?v=pause-qr-20261129",
+ "./qr-tracabilite.js?v=pause-qr-20261129","./qr-tracabilite.css?v=formulaires-listes-vsav",
  "./maintenance-client.js","./interface-personnelle.js?v=profil","./equipe-evolution.js",
  "./peremptions-controle.js?v=1","./inventaire-technique.js?v=sous-coffres-prod-20261031-v1","./inventaire-technique.css",
  "./","./index.html","./controle-technique-vlhr.js?v=12","./controle-technique-vlhr-modele.png","./scan-peremption.js?v=auto-datamatrix-v16","./vendor/zxing-reader.js","./vendor/zxing_reader.wasm",

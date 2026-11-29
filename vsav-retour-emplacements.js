@@ -18,7 +18,7 @@ async function preparer(consommations) {
   const client = obtenirClientSupabase();
   [correspondances, configurations, stocks] = await Promise.all([
    client.rpc("vsav_correspondances_inventaire"),
-   client.rpc("cis_qr_config_lire"),
+   Promise.resolve({data:[]}),
    client.from("materiels").select("id,stock,gere_stock_pharmacie,autoriser_depassement_stock,inventaire_vsav_materiel_id,autres_inventaire_vsav_materiel_ids")
     .in("id", demandes.map(x => x.materiel.id))
   ]);
@@ -34,7 +34,7 @@ async function preparer(consommations) {
   configurations = {data:cache.configurations};
   stocks = {data:demandes.map(x => x.materiel)};
  }
- const suivis = new Set((configurations.data || []).filter(x => x.actif).map(x => String(x.materiel_id)));
+ const suivis = new Set(); // Pause QR, y compris avec un ancien cache hors connexion.
  const resultats = {};
  for (const demande of demandes) {
   const actuel = stocks.data.find(x => String(x.id) === String(demande.materiel.id));
