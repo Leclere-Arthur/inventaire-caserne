@@ -7586,6 +7586,9 @@ async function envoyerDonneesLocalesVersSupabase() {
     await migrerRetoursVersJournalStock(supabase);
     const ancienSnapshot = lireSnapshotSynchronisation();
 
+    const peutGererMateriel = utilisateurAPermission("acces_gestion_materiel") || utilisateurAPermission("acces_administration");
+    const peutAjouterMateriel = peutGererMateriel || utilisateurAPermission("acces_ajout_materiel");
+    const peutGererCategories = utilisateurAPermission("acces_gestion_categories") || utilisateurAPermission("acces_administration");
     const anciennesCategories = new Set(
         ancienSnapshot.categories.map(function (nom) {
             return String(nom).trim().toLowerCase();
@@ -7599,7 +7602,7 @@ async function envoyerDonneesLocalesVersSupabase() {
         .filter(Boolean);
 
     etapeSynchronisationPharmacie = "Enregistrement des catégories";
-    if (categoriesLocales.length > 0) {
+    if (peutGererCategories && categoriesLocales.length > 0) {
 
         const lignesCategories =
             categoriesLocales.filter(nom => !anciennesCategories.has(nom.toLowerCase())).map(function (nom) {
@@ -7662,7 +7665,7 @@ async function envoyerDonneesLocalesVersSupabase() {
 
     }).filter(ligne => ancienSnapshot.metadonneesMateriels?.[ligne.id] !== empreinteMetadonneesMateriel(ligne));
 
-    if (lignesMateriels.length > 0) {
+    if (peutAjouterMateriel && lignesMateriels.length > 0) {
         const idsConnus = new Set(ancienSnapshot.materiels.map(String));
         const nouvelles = lignesMateriels.filter(m => !idsConnus.has(m.id)).map(m => {
             const local = materiels.find(x => String(x.id) === m.id);
@@ -7673,6 +7676,7 @@ async function envoyerDonneesLocalesVersSupabase() {
             const creation = await supabase.from("materiels").upsert(nouvelles, {onConflict:"id", ignoreDuplicates:true});
             if (creation.error) throw creation.error;
         }
+        if (peutGererMateriel) {
         const resultatMateriels = await supabase
             .from("materiels")
             .upsert(lignesMateriels, { onConflict: "id" });
@@ -7680,11 +7684,13 @@ async function envoyerDonneesLocalesVersSupabase() {
         if (resultatMateriels.error) {
             throw resultatMateriels.error;
         }
+        }
 
     }
 
     etapeSynchronisationPharmacie = "Rattachement du matériel aux catégories";
     for (const materiel of materiels) {
+        if (!peutGererMateriel && !(peutAjouterMateriel && !ancienSnapshot.materiels.map(String).includes(String(materiel.id)))) continue;
 
         const idMateriel = String(materiel.id);
         if (ancienSnapshot.categoriesMateriels?.[idMateriel] === empreinteCategoriesMateriel(materiel)) continue;
@@ -7872,7 +7878,7 @@ async function envoyerDonneesLocalesVersSupabase() {
             return estUUID(id) && !idsMaterielsActuels.has(String(id));
         });
 
-    if (idsMaterielsSupprimes.length > 0) {
+    if (peutGererMateriel && idsMaterielsSupprimes.length > 0) {
 
         const resultatSuppressionMateriels = await supabase
             .from("materiels")
@@ -7920,7 +7926,7 @@ async function envoyerDonneesLocalesVersSupabase() {
         return !nouvellesCategoriesMaj.has(nom);
     });
 
-    for (const ancienNom of categoriesSupprimees) {
+    for (const ancienNom of (peutGererCategories ? categoriesSupprimees : [])) {
 
         const resultatSuppressionCategorie = await supabase
             .from("categories")
