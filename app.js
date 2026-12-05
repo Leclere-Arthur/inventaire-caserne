@@ -4705,7 +4705,8 @@ window.addEventListener("online",entretenirSessionPrincipale);
 async function envoyerNotificationPush(
     titre,
     message,
-    typeNotification = "generale"
+    typeNotification = "generale",
+    destinataires = null
 ) {
 
     if (!navigator.onLine) {
@@ -4746,7 +4747,8 @@ async function envoyerNotificationPush(
                     type_notification:
                         String(
                             typeNotification || "generale"
-                        )
+                        ),
+                    ...(destinataires === null ? {} : { destinataires })
                 }
             }
         );
@@ -18508,6 +18510,16 @@ function afficherNotificationsAdministration() {
 
             <div class="formulaire">
 
+                <label for="notification-admin-mode">Destinataires</label>
+                <select id="notification-admin-mode" onchange="chargerDestinatairesNotificationAdmin()">
+                    <option value="all">Tous les utilisateurs</option>
+                    <option value="selection">Sélectionner les utilisateurs</option>
+                </select>
+                <div id="notification-admin-destinataires" hidden>
+                    <input type="search" id="notification-admin-recherche" placeholder="Rechercher un SPV…" oninput="filtrerDestinatairesNotificationAdmin()">
+                    <div id="notification-admin-liste" style="max-height:260px;overflow:auto"></div>
+                    <small id="notification-admin-compteur"></small>
+                </div>
                 <label for="notification-admin-message">
                     Message à envoyer
                 </label>
@@ -18549,10 +18561,44 @@ function afficherNotificationsAdministration() {
 }
 
 
+function filtrerDestinatairesNotificationAdmin() {
+    const liste = document.getElementById("notification-admin-liste");
+    if (!liste) return;
+    const normaliser = v => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = normaliser(document.getElementById("notification-admin-recherche").value.trim());
+    liste.querySelectorAll("label").forEach(l => l.hidden = !normaliser(l.textContent).includes(q));
+    document.getElementById("notification-admin-compteur").textContent = liste.querySelectorAll("input:checked").length + " utilisateur(s) sélectionné(s)";
+}
+async function chargerDestinatairesNotificationAdmin() {
+    const mode = document.getElementById("notification-admin-mode");
+    const bloc = document.getElementById("notification-admin-destinataires");
+    const liste = document.getElementById("notification-admin-liste");
+    bloc.hidden = mode.value !== "selection";
+    if (bloc.hidden || liste.dataset.ready === "true") return;
+    liste.textContent = "Chargement…";
+    try {
+        const sb = await assurerBibliothequeSupabaseDisponible();
+        const {data,error} = await appelerFonctionPrincipale(sb,"envoyer-notification",{body:{action:"lister_destinataires"}});
+        if(error) throw await detailErreurNotification(error);
+        if(!data?.ok || !Array.isArray(data.destinataires)) throw new Error("Liste indisponible.");
+        if(!liste.isConnected) return;
+        liste.replaceChildren();
+        for(const u of data.destinataires){
+            const label=document.createElement("label");
+            label.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 0";
+            const cb=document.createElement("input"); cb.type="checkbox"; cb.value=u.id;
+            cb.addEventListener("change",filtrerDestinatairesNotificationAdmin);
+            label.append(cb,document.createTextNode([u.prenom,u.nom].filter(Boolean).join(" ") || "Utilisateur"));
+            liste.append(label);
+        }
+        liste.dataset.ready="true";
+        filtrerDestinatairesNotificationAdmin();
+    } catch(e) { liste.textContent="Liste indisponible. Repasse sur Tous puis Sélectionner pour réessayer."; }
+}
 async function envoyerNotificationAdministration() {
 
     if (
-        !verifierAccesAdministrateurAppli()
+        !verifierPermissionOuRetourAccueil("acces_notifications")
     ) {
         return;
     }
@@ -18595,9 +18641,13 @@ async function envoyerNotificationAdministration() {
     }
 
 
+    const cible = document.getElementById("notification-admin-mode")?.value === "selection";
+    const destinataires = cible ? Array.from(document.querySelectorAll("#notification-admin-liste input:checked"), x=>x.value) : null;
+    if (cible && !destinataires.length) { alert("Sélectionne au moins un utilisateur."); return; }
+    if (bouton?.disabled) return;
     if (
         !await afficherConfirmationCIS(
-            "Envoyer cette notification à tous les appareils inscrits ?"
+            cible ? `Envoyer cette notification à ${destinataires.length} utilisateur(s) sélectionné(s) ?` : "Envoyer cette notification à tous les appareils inscrits ?"
         )
     ) {
 
@@ -18618,7 +18668,7 @@ async function envoyerNotificationAdministration() {
         const resultat =
             await envoyerNotificationPush(
                 "CIS Le Chesne",
-                message
+                message, "generale", destinataires
             );
 
 
@@ -18652,7 +18702,7 @@ async function envoyerNotificationAdministration() {
 
 
         alert(
-            "⚠️ Impossible d'envoyer la notification."
+            "⚠️ " + (erreur?.message || "Impossible d’envoyer la notification.")
         );
 
     } finally {
