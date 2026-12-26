@@ -10594,7 +10594,7 @@ async function afficherActualitesCaserne(synchronisationDejaFaite = false) {
 
 function utilisateurAccesAdministratifCentral() {
     return utilisateurEstSPVAdmin() || [
-        "acces_admin_travail_equipe", "acces_admin_menage", "acces_admin_heures", "acces_sport_admin",
+        "acces_admin_formation", "acces_admin_travail_equipe", "acces_admin_menage", "acces_admin_heures", "acces_sport_admin",
         "acces_manoeuvre_admin", "acces_casernement_admin", "acces_reunion_admin",
         "acces_amical_admin", "acces_comite_centre_admin",
         "acces_administratif_admin", "acces_entretien_individuel_admin",
@@ -10617,6 +10617,7 @@ function afficherAdministratifCaserne() {
         ["🧹", "Ménage Admin", "afficherAdminMenageEquipe()", autorise("acces_admin_menage")],
         ["🚒", "Inventaires Admin", "afficherAdminInventairesEquipe()", autorise("acces_admin_menage")],
         ["⏱️", "Historique des heures", "afficherHistoriqueHeuresEquipe()", autorise("acces_admin_heures")],
+        ["▤", "Formation Admin", "CISFormations.ouvrirAdmin()", autorise("acces_admin_formation")],
         ["🔔", "Notifications", "afficherNotificationsAdministration()", autorise("acces_notifications")],
     ].filter(carte => carte[3]);
     const app = document.getElementById("app");
