@@ -3,7 +3,7 @@
 importScripts("./notifications-history.js?v=pharmacie-vsav-prod-20261030-v1");
 
 // Nouvelle version : force le renouvellement du cache applicatif sans effacer les données locales.
-const CACHE_NAME = "cis-notif-ciblees-20261205-v1";
+const CACHE_NAME = "cis-formations-specialites-20261226-v1";
 const FICHIERS_APPLICATION = [
  "./preavis-peremption.js?v=1",
  "./inventaires-en-attente.js?v=2",
@@ -20,7 +20,7 @@ const FICHIERS_APPLICATION = [
  "./","./index.html","./controle-technique-vlhr.js?v=12","./controle-technique-vlhr-modele.png","./scan-peremption.js?v=auto-datamatrix-v16","./vendor/zxing-reader.js","./vendor/zxing_reader.wasm",
  "./vsav-sans-stock.js?v=compteurs-rubriques","./suivi-vsav.js?v=pharmacie-vsav-prod-20261030-v1",
  "./app.js?v=notif-ciblees-20261205-v1","./pharmacie-categories.js?v=cis-qr-prod-v6",
- "./formations-commun.js","./formations.js?v=compteurs-rubriques","./formations.css",
+ "./formations-commun.js?v=formations-specialites-20261226-v1","./formations.js?v=formations-specialites-20261226-v1","./formations.css?v=formations-specialites-20261226-v1",
  "./travail-equipe.js?v=travail-droits-v1","./fiche-garde.js?v=sous-coffres-prod-20261031-v1","./fiche-garde-pdf.js","./fiche-garde.css","./fiche-fin-garde-modele.pdf",
  "./pilotage-suivi.js","./pilotage-mesures.js","./messages-application.js","./nettoyage-sync.js","./notifications-history.js",
  "./style.css","./manifest.json","./supabase-config.js","./icon-192.png","./icon-512.png","./apple-touch-icon.png",

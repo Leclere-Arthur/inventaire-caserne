@@ -2,6 +2,14 @@
 (function(g){'use strict';
  const TYPES={integration:'Journée d’intégration',incendie:'Incendie',ps:'Prompt secours',suap:'Équipier SUAP',ps_suap:'Prompt secours + SUAP',ppabe:'PPABE',ce:'Chef d’équipe',ca1e:'Chef d’agrès une équipe',cate:'Chef d’agrès tout engin',sr0a:'Balisage sur route — SR0A',sr0b:'Balisage sur autoroute — SR0B',sr2:'Secours routier — SR2',ca_sr:'Chef d’agrès secours routier',jsp:'Brevet JSP',eval_ce_cate:'Évaluation diagnostique CE / CATE',eval_ca1e:'Évaluation diagnostique CA1E',autre:'Autre formation'};
  const COULEURS={integration:'#e8bb08',incendie:'#e49a08',ps:'#3487bb',suap:'#3487bb',ps_suap:'#3487bb',ppabe:'#639b2e',ce:'#64748b',ca1e:'#176cb7',cate:'#cb303a',sr0a:'#823ca9',sr0b:'#823ca9',sr2:'#823ca9',ca_sr:'#823ca9',jsp:'#737373',eval_ce_cate:'#cb303a',eval_ca1e:'#176cb7',autre:'#64748b'};
+ // Les deux natures partagent la même famille, sans modifier les catégories historiques.
+ const SPECIALITES={sal:'Secours aquatiques (SAL)',cod:'Conduite (COD)',sde:'Sauvetage déblaiement (SDE)',secourisme:'Secourisme',caisson:'Caisson',prs:'Prévision (PRS)',eap:'Encadrement des activités physiques (EAP)',rad:'Risques radiologiques (RAD)',rch:'Risques chimiques (RCH)',fdf:'Feux de forêts (FDF)',sante:'Sous-direction santé'};
+ const PALETTE={sal:'#a12e31',cod:'#4e87cf',sde:'#52652e',secourisme:'#644c80',caisson:'#333333',prs:'#696969',eap:'#0070b8',rad:'#c75e0b',rch:'#ab8b00',fdf:'#008d41',sante:'#ad5596'};
+ const famille=t=>{const m=/^(?:specialite|fmpa)_(.+)$/.exec(t||'');return m&&Object.prototype.hasOwnProperty.call(SPECIALITES,m[1])?m[1]:'';};
+ const estSpecialite=t=>!!famille(t);
+ const nature=t=>estSpecialite(t)?(t.startsWith('fmpa_')?'fmpa':'specialite'):'formation';
+ const natureLabel=t=>nature(t)==='fmpa'?'FMPA spécialité':nature(t)==='specialite'?'Spécialité':'Formation';
+ for(const [k,v] of Object.entries(SPECIALITES)){TYPES['specialite_'+k]='Spécialité — '+v;TYPES['fmpa_'+k]='FMPA spécialité — '+v;COULEURS['specialite_'+k]=PALETTE[k];COULEURS['fmpa_'+k]=PALETTE[k];}
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -13,5 +21,5 @@
  const court=s=>date(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
  function texteDates(dates){return periodes(dates).map(p=>p.debut===p.fin?court(p.debut):`${court(p.debut)} au ${court(p.fin)}`).join(' · ');}
  function fusionner(imports){const m=new Map();for(const imp of imports||[])for(const x of imp.sessions||[]){const ds=(x.dates||[]).filter(valide).sort();if(!ds.length)continue;const k=[x.type,norm(x.code),norm(x.lieu),ds[0].slice(0,4),x.separation||''].join('|');if(!m.has(k))m.set(k,{...x,id:k,dates:[],sources:[]});const t=m.get(k);t.dates=[...new Set([...t.dates,...ds])].sort();if(!t.sources.includes(imp.nom))t.sources.push(imp.nom);}return [...m.values()].sort((a,b)=>a.dates[0].localeCompare(b.dates[0])||a.intitule.localeCompare(b.intitule,'fr'));}
- g.CISFormation={TYPES,COULEURS,norm,esc,iso,date,valide,type,lieu,periodes,texteDates,court,fusionner};
+ g.CISFormation={TYPES,COULEURS,SPECIALITES,PALETTE,famille,estSpecialite,nature,natureLabel,norm,esc,iso,date,valide,type,lieu,periodes,texteDates,court,fusionner};
 })(globalThis);
