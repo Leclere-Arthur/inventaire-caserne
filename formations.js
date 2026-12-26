@@ -31,9 +31,17 @@
      panel.querySelector('[data-besoin-retour]').onclick=accueil;
      panel.querySelectorAll('[data-besoin-index]').forEach(btn=>btn.onclick=()=>ouvrirSession(k,ss[Number(btn.dataset.besoinIndex)]));
     }
-    function ouvrirSession(k,s){
-     panel.innerHTML='<button type="button" class="f-btn" data-besoin-retour>← Retour à la spécialité</button><article class="f-fiche"><h2>'+F.esc(s.code||s.intitule)+'</h2><p>'+F.esc(s.lieu)+'</p><h3>Dates de la session</h3><ul>'+F.periodes(s.dates).map(p=>'<li>'+F.esc(p.debut===p.fin?F.court(p.debut):'Du '+F.court(p.debut)+' au '+F.court(p.fin))+'</li>').join('')+'</ul>'+(s.notes?'<p>'+F.esc(s.notes)+'</p>':'')+'<p>Les horaires précis sont ceux de la convocation.</p></article>';
-     panel.querySelector('[data-besoin-retour]').onclick=()=>ouvrirFamille(k);
+    async function ouvrirSession(k,s){
+     const an=Number(s.dates[0].slice(0,4));
+     const account=uid();
+     panel.textContent='Chargement de la fiche…';
+     try{
+      const ds=await rpc('formations_lister',{p_annee:an,p_admin:false});
+      if(!actif()||uid()!==account)return;
+      const match=F.fusionner(ds||[]).find(x=>x.id===s.id);
+      if(!match)throw Error('Session introuvable dans le planning publié.');
+      ++generation;docs=ds||[];sessions=F.fusionner(docs);year=an;month=Number(s.dates[0].slice(5,7))-1;jour='';vue='specialites';specialVue='catalogue';specialNature='fmpa';categorie=k;detail=match.id;detailAgenda=null;statut='';render();window.scrollTo({top:0,behavior:'auto'});void chargerDemandes();
+     }catch(e){if(actif()){ouvrirFamille(k);alert(e.message||'Impossible d’ouvrir la fiche.');}}
     }
     accueil();
 
