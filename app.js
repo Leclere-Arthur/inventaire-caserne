@@ -24673,3 +24673,57 @@ async function afficherSuiviVSAVComplementaire(){
   if(window.CISPreavis)await CISPreavis.ajouterSuivi(zone);
  }catch(e){zone.textContent='Suivi complémentaire indisponible : '+(e.message||e);}
 }
+
+/* Navigation mobile permanente — conserver les actions originales des modules. */
+(function(){
+ const app=document.getElementById('app');if(!app)return;
+ const media=matchMedia('(max-width: 999px)');
+ const style=document.createElement('style');style.id='cis-navigation-mobile-permanente';
+ style.textContent=`
+ @media(max-width:999px){
+ body.cis-nav-mobile #app{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app{padding-top:calc(60px + env(safe-area-inset-top,0px))!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .cis-retour-fixe{position:fixed!important;top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:99998!important;margin:0!important;max-width:calc(100% - 115px)!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .caserne-nav-bas{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;display:grid!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #btn-historique-notifications:not([hidden]),body.cis-nav-mobile:not(.cis-clavier-ouvert) #indicateur-synchronisation{position:fixed!important}
+ body.cis-nav-mobile.cis-clavier-ouvert #btn-historique-notifications,body.cis-nav-mobile.cis-clavier-ouvert #indicateur-synchronisation{position:absolute!important}
+ body.cis-nav-mobile.cis-clavier-ouvert #app .caserne-nav-bas{visibility:hidden!important;pointer-events:none!important}
+ }`;
+ document.head.appendChild(style);
+ let pending=false,base=window.visualViewport?.height||innerHeight;
+ function clavier(){
+  const v=window.visualViewport,h=v?.height||innerHeight;
+  const e=document.activeElement, saisie=!!e?.matches('textarea,[contenteditable="true"],input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file])');
+  if(!saisie)base=Math.max(h,innerHeight);
+  document.body.classList.toggle('cis-clavier-ouvert',media.matches&&saisie&&(base-h>100||innerHeight-h>100));
+ }
+ function maj(){
+  pending=false;
+  const ok=media.matches&&!!profilUtilisateurConnecte&&!document.body.classList.contains('mode-connexion')&&!app.querySelector('#ecran-demarrage');
+  document.body.classList.toggle('cis-nav-mobile',ok);
+  if(!ok){app.querySelectorAll('[data-cis-nav-ajoutee]').forEach(n=>n.remove());return;}
+  const navs=[...app.querySelectorAll('.caserne-nav-bas')];
+  if(navs.some(n=>!n.hasAttribute('data-cis-nav-ajoutee')))navs.filter(n=>n.hasAttribute('data-cis-nav-ajoutee')).forEach(n=>n.remove());
+  else if(!navs.length){
+   const caserne=!!app.querySelector('.caserne-shell'),equipe=!!app.querySelector('.garde-section,.garde-menu-page'),accueil=!!app.querySelector('.portail-cis-page');
+   const theme=caserne?'caserne':equipe||accueil?'accueil':'pharmacie';
+   initialiserStyleEspaceCaserne();
+   const t=document.createElement('template');t.innerHTML=navigationPrincipale(equipe?'':theme,theme);
+   const n=t.content.firstElementChild;if(n){n.setAttribute('data-cis-nav-ajoutee','');app.appendChild(n);}
+  }
+  const b=[...app.querySelectorAll('.cis-retour-unifie,.retour-button,.caserne-retour-actualites,.notif-retour,[data-retour-page],#tech-retour,#annexe-retour')].find(x=>x.getClientRects().length&&!x.closest('dialog,[role=dialog]'));
+  app.querySelectorAll('.cis-retour-fixe').forEach(x=>{if(x!==b)x.classList.remove('cis-retour-fixe');});
+  if(b)b.classList.add('cis-retour-fixe');
+  const bell=document.getElementById('btn-historique-notifications');if(bell&&bell.hidden)bell.hidden=false;
+  clavier();
+ }
+ function plan(){if(!pending){pending=true;requestAnimationFrame(maj);}}
+ new MutationObserver(plan).observe(app,{childList:true,subtree:true});
+ new MutationObserver(plan).observe(document.body,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('resize',()=>{clavier();plan();});
+ window.addEventListener('orientationchange',()=>{base=0;setTimeout(()=>{base=window.visualViewport?.height||innerHeight;plan();},350);});
+ window.visualViewport?.addEventListener('resize',clavier);
+ document.addEventListener('focusin',()=>{clavier();setTimeout(clavier,300);});
+ document.addEventListener('focusout',()=>setTimeout(clavier,300));
+ plan();
+})();
