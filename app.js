@@ -10363,12 +10363,57 @@ let agendaGeneralMoisCaserne=null;
 let agendaGeneralDateSelectionneeCaserne=null;
 let agendaGeneralVueCaserne="mois";
 let agendaGeneralItemsCaserne=[];
+let agendaGeneralUtilisateurCaserne='';
+let agendaGeneralGenerationCaserne=0;
+let agendaGeneralErreurFormationsCaserne=false;
+
+// Les demandes restent personnelles : lecture avec la session Supabase de l'agent.
+async function chargerFormationsValideesAgendaCaserne(uid,debut,fin){
+ const sb=obtenirClientSupabase();
+ if(!sb||!uid)return {items:[],erreur:true};
+ try{
+  const items=[],vus=new Set();
+  for(let offset=0;;offset+=500){
+   if(String(utilisateurConnecte?.id||'')!==uid)return {items:[],erreur:true};
+   const {data,error}=await sb.rpc('formation_demandes_mes').eq('statut','Validé').order('id',{ascending:true}).range(offset,offset+499);
+   if(error)throw error;
+   if(!Array.isArray(data))throw Error('Réponse formations invalide');
+   for(const demande of data){
+    if(String(demande.utilisateur_id||'')!==uid||demande.statut!=='Validé'||!demande.id||!Array.isArray(demande.dates))continue;
+    for(const jour of demande.dates){
+     if(typeof jour!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(jour))continue;
+     const d=new Date(jour+'T12:00:00');
+     if(Number.isNaN(+d)||dateISOlocale(d)!==jour||d<debut||d>=fin)continue;
+     const cle=String(demande.id)+'|'+jour;
+     if(vus.has(cle))continue;
+     vus.add(cle);items.push({d,demande,ctx:'formation'});
+    }
+   }
+   if(data.length<500)break;
+  }
+  return {items,erreur:false};
+ }catch(e){console.warn('Agenda : formations personnelles indisponibles',e);return {items:[],erreur:true};}
+}
+function agendaGeneralCarteFormationCaserne(x){
+ const f=x.demande, t=String(f.type_formation||'');
+ const nature=t.startsWith('fmpa_')?'FMPA spécialité':t.startsWith('specialite_')?'Spécialité':'Formation';
+ const titre=f.formation||window.CISFormation?.TYPES?.[t]||nature;
+ const contexte=[nature,f.code&&f.code!==f.formation?f.code:'',f.lieu||'Lieu non précisé'].filter(Boolean).join(' · ');
+ const couleur=nature==='FMPA spécialité'?'#ad5596':nature==='Spécialité'?'#823ca9':'#3487bb';
+ return `<div class="agenda-general-timeline"><div class="agenda-general-heure">Horaire non précisé</div><button type="button" class="agenda-general-ligne" style="--agenda-couleur:${couleur};--agenda-fond:#f1edff" data-demande-formation="${echapperHTML(f.id)}" data-jour-formation="${dateISOlocale(x.d)}" onclick="ouvrirFormationAgendaGeneralCaserne(this.dataset.demandeFormation,this.dataset.jourFormation)"><strong>${echapperHTML(titre)}</strong><small>${echapperHTML(contexte)}</small><small>✓ Validé</small></button></div>`;
+}
+function ouvrirFormationAgendaGeneralCaserne(id,jour){
+ if(agendaGeneralUtilisateurCaserne!==String(utilisateurConnecte?.id||''))return;
+ const x=agendaGeneralItemsCaserne.find(item=>item.demande&&String(item.demande.id)===id&&dateISOlocale(item.d)===jour);
+ if(x&&window.CISFormations?.ouvrirFicheDepuisAgenda)window.CISFormations.ouvrirFicheDepuisAgenda({...x.demande,date_formation:jour});
+}
+window.ouvrirFormationAgendaGeneralCaserne=ouvrirFormationAgendaGeneralCaserne;
 function agendaGeneralCouleurCaserne(type){
  const palette={sport:["#168c6b","#e2f7ed"],manoeuvre:["#e4a222","#fff6dc"],reunion:["#4879db","#eaf1ff"],amical:["#db6483","#ffedf2"],casernement:["#8659d3","#f1eaff"]};
  return palette[Object.keys(palette).find(k=>String(type).includes(k))]||["#7351d8","#f1edff"];
 }
 function agendaGeneralRenduCaserne(){
- const app=document.getElementById("app");if(!app)return;
+ const app=document.getElementById("app");if(!app||!agendaGeneralUtilisateurCaserne||agendaGeneralUtilisateurCaserne!==String(utilisateurConnecte?.id||""))return;
  const selection=agendaGeneralDateSelectionneeCaserne;
  const an=agendaGeneralMoisCaserne.getFullYear(),mo=agendaGeneralMoisCaserne.getMonth();
  const mois=agendaGeneralMoisCaserne.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
@@ -10379,25 +10424,33 @@ function agendaGeneralRenduCaserne(){
  const date=new Date(selection+"T12:00:00");
  const duJour=agendaGeneralItemsCaserne.filter(x=>dateISOlocale(x.d)===selection);
  const titreJour=date.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
- const elements=duJour.map(x=>{const present=(x.p.reponses||[]).some(r=>r.contexte===x.ctx&&String(r.user_id)===String(utilisateurConnecte?.id||"")&&r.reponse==="present");const titre=(x.p.titre||obtenirConfigurationPublicationCaserne(x.p.type_publication).titre)+(x.ctx==="preparation"?" · Préparation":"");const [couleur,fond]=agendaGeneralCouleurCaserne(x.p.type_publication);return `<div class="agenda-general-timeline"><div class="agenda-general-heure">${x.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div><button type="button" class="agenda-general-ligne ${present?'present':''}" style="--agenda-couleur:${couleur};--agenda-fond:${fond}" onclick="afficherRubriqueCaserne('${x.p.type_publication}')"><strong>${echapperHTML(titre)}</strong><small>${echapperHTML(obtenirLibelleTypeCaserne(x.p.type_publication))}</small>${present?'<small class="agenda-general-present">✓ Présent</small>':''}</button></div>`}).join("");
+ const elements=duJour.map(x=>{if(x.demande)return agendaGeneralCarteFormationCaserne(x);const present=(x.p.reponses||[]).some(r=>r.contexte===x.ctx&&String(r.user_id)===String(utilisateurConnecte?.id||"")&&r.reponse==="present");const titre=(x.p.titre||obtenirConfigurationPublicationCaserne(x.p.type_publication).titre)+(x.ctx==="preparation"?" · Préparation":"");const [couleur,fond]=agendaGeneralCouleurCaserne(x.p.type_publication);return `<div class="agenda-general-timeline"><div class="agenda-general-heure">${x.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div><button type="button" class="agenda-general-ligne ${present?'present':''}" style="--agenda-couleur:${couleur};--agenda-fond:${fond}" onclick="afficherRubriqueCaserne('${x.p.type_publication}')"><strong>${echapperHTML(titre)}</strong><small>${echapperHTML(obtenirLibelleTypeCaserne(x.p.type_publication))}</small>${present?'<small class="agenda-general-present">✓ Présent</small>':''}</button></div>`}).join("");
  const joursDuMois=[...new Set(agendaGeneralItemsCaserne.filter(x=>x.d.getMonth()===mo&&x.d.getFullYear()===an).map(x=>dateISOlocale(x.d)))];
- const listeMois=joursDuMois.map(k=>{const d=new Date(k+"T12:00:00");return `<section><h3 class="agenda-general-jour-titre">${echapperHTML(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3>${agendaGeneralItemsCaserne.filter(x=>dateISOlocale(x.d)===k).map(x=>{const [c,f]=agendaGeneralCouleurCaserne(x.p.type_publication);const titre=x.p.titre||obtenirConfigurationPublicationCaserne(x.p.type_publication).titre;return `<div class="agenda-general-timeline"><div class="agenda-general-heure">${x.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div><button class="agenda-general-ligne" style="--agenda-couleur:${c};--agenda-fond:${f}" onclick="afficherRubriqueCaserne('${x.p.type_publication}')"><strong>${echapperHTML(titre)}${x.ctx==='preparation'?' · Préparation':''}</strong><small>${echapperHTML(obtenirLibelleTypeCaserne(x.p.type_publication))}</small></button></div>`}).join('')}</section>`}).join('');
- app.innerHTML=`<main class="caserne-shell agenda-general-page"><header class="caserne-top caserne-top-simple"><small>ESPACE CASERNE</small><h1>Agenda général</h1></header><button class="caserne-retour-actualites agenda-general-retour" onclick="afficherActualitesCaserne()">← Retour aux actualités</button><div class="agenda-general-panel"><div class="agenda-general-controles"><button onclick="afficherAgendaGeneralCaserne(-1)" aria-label="Mois précédent">‹</button><div class="agenda-general-mois">${echapperHTML(mois)}</div><button onclick="afficherAgendaGeneralCaserne(1)" aria-label="Mois suivant">›</button></div><div class="agenda-general-switch"><button class="${agendaGeneralVueCaserne==='jour'?'actif':''}" onclick="changerVueAgendaGeneralCaserne('jour')">Journée</button><button class="${agendaGeneralVueCaserne==='mois'?'actif':''}" onclick="changerVueAgendaGeneralCaserne('mois')">Mois</button></div><div class="agenda-general-semaine">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(j=>`<span>${j}</span>`).join('')}</div><div class="agenda-general-grille">${jours}</div><h2 class="agenda-general-jour-titre">${agendaGeneralVueCaserne==='jour'?echapperHTML(titreJour):'Événements du mois'}</h2>${agendaGeneralVueCaserne==='jour'?(elements||'<div class="agenda-general-vide">Aucune activité pour cette journée.</div>'):(listeMois||'<div class="agenda-general-vide">Aucune activité ce mois-ci.</div>')}</div></main>${navigationCaserne("caserne")}`;
+ const listeMois=joursDuMois.map(k=>{const d=new Date(k+"T12:00:00");return `<section><h3 class="agenda-general-jour-titre">${echapperHTML(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</h3>${agendaGeneralItemsCaserne.filter(x=>dateISOlocale(x.d)===k).map(x=>{if(x.demande)return agendaGeneralCarteFormationCaserne(x);const [c,f]=agendaGeneralCouleurCaserne(x.p.type_publication);const titre=x.p.titre||obtenirConfigurationPublicationCaserne(x.p.type_publication).titre;return `<div class="agenda-general-timeline"><div class="agenda-general-heure">${x.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div><button class="agenda-general-ligne" style="--agenda-couleur:${c};--agenda-fond:${f}" onclick="afficherRubriqueCaserne('${x.p.type_publication}')"><strong>${echapperHTML(titre)}${x.ctx==='preparation'?' · Préparation':''}</strong><small>${echapperHTML(obtenirLibelleTypeCaserne(x.p.type_publication))}</small></button></div>`}).join('')}</section>`}).join('');
+ app.innerHTML=`<main class="caserne-shell agenda-general-page"><header class="caserne-top caserne-top-simple"><small>ESPACE CASERNE</small><h1>Agenda général</h1></header><button class="caserne-retour-actualites agenda-general-retour" onclick="afficherActualitesCaserne()">← Retour aux actualités</button><div class="agenda-general-panel">${agendaGeneralErreurFormationsCaserne?'<p role="status">Les formations personnelles n’ont pas pu être actualisées. Rouvre l’agenda pour réessayer.</p>':''}<div class="agenda-general-controles"><button onclick="afficherAgendaGeneralCaserne(-1)" aria-label="Mois précédent">‹</button><div class="agenda-general-mois">${echapperHTML(mois)}</div><button onclick="afficherAgendaGeneralCaserne(1)" aria-label="Mois suivant">›</button></div><div class="agenda-general-switch"><button class="${agendaGeneralVueCaserne==='jour'?'actif':''}" onclick="changerVueAgendaGeneralCaserne('jour')">Journée</button><button class="${agendaGeneralVueCaserne==='mois'?'actif':''}" onclick="changerVueAgendaGeneralCaserne('mois')">Mois</button></div><div class="agenda-general-semaine">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(j=>`<span>${j}</span>`).join('')}</div><div class="agenda-general-grille">${jours}</div><h2 class="agenda-general-jour-titre">${agendaGeneralVueCaserne==='jour'?echapperHTML(titreJour):'Événements du mois'}</h2>${agendaGeneralVueCaserne==='jour'?(elements||'<div class="agenda-general-vide">Aucune activité pour cette journée.</div>'):(listeMois||'<div class="agenda-general-vide">Aucune activité ce mois-ci.</div>')}</div></main>${navigationCaserne("caserne")}`;
  actualiserInterfaceBureau();
 }
 function changerVueAgendaGeneralCaserne(vue){agendaGeneralVueCaserne=vue==='jour'?'jour':'mois';agendaGeneralRenduCaserne()}
 function selectionnerJourAgendaGeneralCaserne(cle){if(!/^\d{4}-\d{2}-\d{2}$/.test(cle))return;agendaGeneralDateSelectionneeCaserne=cle;const d=new Date(cle+'T12:00:00');if(d.getMonth()!==agendaGeneralMoisCaserne.getMonth()||d.getFullYear()!==agendaGeneralMoisCaserne.getFullYear()){agendaGeneralMoisCaserne=new Date(d.getFullYear(),d.getMonth(),1,12);void afficherAgendaGeneralCaserne();return}agendaGeneralVueCaserne='jour';agendaGeneralRenduCaserne()}
 async function afficherAgendaGeneralCaserne(decalage=0){
+ const uid=String(utilisateurConnecte?.id||'');if(!uid)return;
+ const generation=++agendaGeneralGenerationCaserne;
+ agendaGeneralUtilisateurCaserne=uid;agendaGeneralItemsCaserne=[];agendaGeneralErreurFormationsCaserne=false;
  initialiserStyleEspaceCaserne();initialiserStyleAgendaGeneralCaserne();
  if(!agendaGeneralMoisCaserne){const n=new Date();agendaGeneralMoisCaserne=new Date(n.getFullYear(),n.getMonth(),1,12)}
  if(decalage){agendaGeneralMoisCaserne=new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth()+decalage,1,12);agendaGeneralDateSelectionneeCaserne=dateISOlocale(new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth(),1,12))}
  if(!agendaGeneralDateSelectionneeCaserne)agendaGeneralDateSelectionneeCaserne=dateISOlocale(new Date());
- document.getElementById('app').innerHTML=`<main class="caserne-shell agenda-general-page"><header class="caserne-top caserne-top-simple"><small>ESPACE CASERNE</small><h1>Agenda général</h1></header><div class="garde-planning-attente">Chargement de l’agenda…</div></main>${navigationCaserne('caserne')}`;actualiserInterfaceBureau();
+ document.getElementById('app').innerHTML=`<main class="caserne-shell agenda-general-page"><header class="caserne-top caserne-top-simple"><small>ESPACE CASERNE</small><h1>Agenda général</h1></header><div id="agenda-general-attente" class="garde-planning-attente">Chargement de l’agenda…</div></main>${navigationCaserne('caserne')}`;actualiserInterfaceBureau();
+ const attente=document.getElementById('agenda-general-attente');
+ const debut=new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth(),1),fin=new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth()+1,1);
+ const formationsPromise=chargerFormationsValideesAgendaCaserne(uid,debut,fin);
  let pubs=await chargerPublicationsCaserne();pubs=pubs.filter(p=>p.type_publication!=='entretien_individuel'&&p.type_publication!=='administratif'&&p.date_evenement);
  const rubriques=new Map(obtenirRubriquesCaserne().map(r=>[r[0],r]));pubs=pubs.filter(p=>{const r=rubriques.get(p.type_publication);return r?utilisateurPeutVoirRubriqueCaserne(r):false});pubs=await chargerDetailsPublicationsCaserne(pubs);
- const debut=new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth(),1),fin=new Date(agendaGeneralMoisCaserne.getFullYear(),agendaGeneralMoisCaserne.getMonth()+1,1);
+ const formations=await formationsPromise;
+ if(generation!==agendaGeneralGenerationCaserne||uid!==String(utilisateurConnecte?.id||'')||!attente?.isConnected)return;
+ agendaGeneralErreurFormationsCaserne=formations.erreur;
  const items=[];pubs.forEach(p=>{const d=new Date(p.date_evenement);if(!Number.isNaN(d.getTime())&&d>=debut&&d<fin)items.push({d,p,ctx:'evenement'});if(p.date_preparation){const x=new Date(p.date_preparation);if(!Number.isNaN(x.getTime())&&x>=debut&&x<fin)items.push({d:x,p,ctx:'preparation'})}});
- items.sort((a,b)=>a.d-b.d);agendaGeneralItemsCaserne=items;agendaGeneralRenduCaserne();window.scrollTo({top:0,behavior:'auto'});
+ items.push(...formations.items);items.sort((a,b)=>a.d-b.d);agendaGeneralItemsCaserne=items;agendaGeneralRenduCaserne();window.scrollTo({top:0,behavior:'auto'});
 }
 window.afficherAgendaGeneralCaserne=afficherAgendaGeneralCaserne;
 window.selectionnerJourAgendaGeneralCaserne=selectionnerJourAgendaGeneralCaserne;
