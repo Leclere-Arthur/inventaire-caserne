@@ -24683,11 +24683,17 @@ async function afficherSuiviVSAVComplementaire(){
  @media(max-width:999px){
  body.cis-nav-mobile #app{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))!important}
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app{padding-top:calc(60px + env(safe-area-inset-top,0px))!important}
+ /* Garder les commandes hors de la zone de fondu système iOS. */
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #btn-historique-notifications,
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #indicateur-synchronisation{top:calc(26px + env(safe-area-inset-top,0px))!important;opacity:1!important;filter:none!important;z-index:100001!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .bouton-profil-accueil{top:calc(20px + env(safe-area-inset-top,0px))!important;background:#fff!important;opacity:1!important;filter:none!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .cis-retour-fixe{top:calc(20px + env(safe-area-inset-top,0px))!important;opacity:1!important;filter:none!important}
+
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app:has(> .caserne-shell-actualites){padding-top:0!important}
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app > .caserne-shell-actualites .caserne-top{padding-top:calc(60px + env(safe-area-inset-top,0px))!important}
 
- body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .cis-retour-fixe{position:fixed!important;top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:99998!important;margin:0!important;max-width:calc(100% - 115px)!important}
- body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .bouton-profil-accueil{position:fixed!important;top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:99998!important;max-width:calc(100% - 115px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .cis-retour-fixe{position:fixed!important;top:calc(20px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:99998!important;margin:0!important;max-width:calc(100% - 115px)!important}
+ body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .bouton-profil-accueil{position:fixed!important;top:calc(20px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:99998!important;max-width:calc(100% - 115px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .bouton-profil-accueil strong,body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .bouton-profil-accueil span{overflow:hidden;text-overflow:ellipsis}
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .portail-cis-page .utilisateur-entete{min-height:12px}
  body.cis-nav-mobile:not(.cis-clavier-ouvert) #app .caserne-nav-bas{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;display:grid!important}
